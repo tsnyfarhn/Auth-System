@@ -1,7 +1,7 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import Login from '../pages/Login/Login';
 import styles from './App.module.css';
-import AuthTest from '../pages/AuthTest';
+import DashboardTesting from '../pages/DashboardTesting';
 
 const routes = createBrowserRouter([
   {
@@ -13,8 +13,8 @@ const routes = createBrowserRouter([
     element: <Login />,
   },
   {
-    path: '/authtest',
-    element: <AuthTest />,
+    path: '/dashboard',
+    element: <DashboardTesting />,
   },
 ]);
 

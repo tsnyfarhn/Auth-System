@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { LoginAsync } from '../../services/AuthService';
 import styles from './Login.module.css';
 import { useAuth } from '../../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -9,6 +10,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { setAccessToken } = useAuth();
+  const navigate = useNavigate();
 
   const handleLogin = async () => {
     setError('');
@@ -18,6 +20,7 @@ export default function Login() {
       const data = await LoginAsync({ email, password });
 
       setAccessToken(data.accessToken);
+      navigate('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan');
     } finally {
