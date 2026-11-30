@@ -41,3 +41,25 @@ export async function RefreshTokenAsync(): Promise<TokenResponse['data']> {
   const result = await response.json();
   return result.data;
 }
+
+export async function LogoutAsync(): Promise<void> {
+  const response = await fetch(`${ENDPOINT}/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Logout Failed');
+  }
+}
+
+export async function LogoutAllAsync(): Promise<void> {
+  const response = await fetch(`${ENDPOINT}/logout-all`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Logout All Failed');
+  }
+}
