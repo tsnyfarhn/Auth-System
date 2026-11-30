@@ -352,7 +352,7 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
             // --- Create auth log ---
             await _authLogService.LogAsync(
                 user.Id,
-                "LOGIN_ALL_SUCCESS",
+                "LOGOUT_ALL_SUCCESS",
                 "User",
                 user.Id,
                 new
