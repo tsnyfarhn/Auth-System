@@ -62,6 +62,25 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+// --- CORS Configurations ---
+builder.Services.AddCors(
+    options =>
+    {
+        options.AddPolicy("Web",
+            policy =>
+            {
+                if (builder.Environment.IsDevelopment())
+                {
+                    policy.WithOrigins("https://localhost:5172")
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+                }
+            }
+        );
+    }
+);
+
 // --- Handlers ---
 builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
@@ -122,6 +141,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseCors("Web");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

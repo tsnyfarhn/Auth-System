@@ -1,0 +1,138 @@
+import { useState } from 'react';
+import { LoginAsync } from '../../services/AuthService';
+import styles from './Login.module.css';
+import { useAuth } from '../../hooks/useAuth';
+
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { setAccessToken } = useAuth();
+
+  const handleLogin = async () => {
+    setError('');
+    setLoading(true);
+
+    try {
+      const data = await LoginAsync({ email, password });
+
+      setAccessToken(data.accessToken);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Terjadi kesalahan');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className={styles.loginWrapper}>
+      <div className={styles.headerContainer}>
+        <div className={styles.logoWrapper}>
+          <span className={styles.headerText}>Login</span>
+        </div>
+
+        <div className={styles.buttonContainer}>
+          <div className={styles.buttonIcon1} />
+          <div className={styles.buttonIcon2} />
+        </div>
+      </div>
+
+      <div className={styles.bodyContainer}>
+        <div className={styles.imageContainer}>
+          <img
+            src="/testimg.jpg"
+            alt="Auth Image"
+            style={{
+              width: '100%',
+              height: '530px',
+              objectFit: 'contain',
+            }}
+          />
+        </div>
+
+        <div className={styles.contentWrapper}>
+          <div className={styles.titleContainer}>
+            <span className={styles.titleText}>WELCOME BACK</span>
+            <p className={styles.subTitleText}>
+              Sign in to your{' '}
+              <span className={styles.subTitleTextBold}>account</span>
+            </p>
+          </div>
+
+          <div className={styles.fieldWrapper}>
+            <div className={styles.fieldContainer}>
+              <div className={styles.emailContainer}>
+                <label htmlFor="email" className={styles.emailLabel}>
+                  Email
+                </label>
+
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="example@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={styles.emailInput}
+                />
+              </div>
+
+              <div className={styles.passwordContainer}>
+                <label htmlFor="password" className={styles.passwordLabel}>
+                  Password
+                </label>
+
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+                  className={styles.passwordInput}
+                />
+              </div>
+
+              <button
+                onClick={handleLogin}
+                disabled={loading}
+                className={styles.signInButton}
+              >
+                <span className={styles.signInText}>
+                  {loading ? 'Loading...' : 'SIGN IN'}
+                </span>
+              </button>
+              {error && <p style={{ color: 'red' }}>{error}</p>}
+            </div>
+
+            <div className={styles.footerContainer}>
+              <div className={styles.dividerContainer}>
+                <div className={styles.dividerLine} />
+                {[...Array(9)].map((_, i) => (
+                  <div key={i} className={styles.dividerDot} />
+                ))}
+                <div className={styles.dividerLine} />
+              </div>
+
+              <div className={styles.registerContainer}>
+                <a
+                  href="/register"
+                  // onClick={() => {
+                  //   navigate('/register');
+                  // }}
+                  className={styles.registerText}
+                >
+                  Sign Up
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

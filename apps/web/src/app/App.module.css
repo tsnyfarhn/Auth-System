@@ -1,0 +1,14 @@
+.appWrapper {
+  display: flex;
+  min-height: 100dvh;
+
+  background-color: var(--third-color);
+}
+
+.mainContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+}

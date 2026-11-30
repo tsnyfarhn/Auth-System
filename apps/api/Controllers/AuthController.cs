@@ -3,6 +3,7 @@ using Api.DTOs.Request.Authentication;
 using Api.DTOs.Response.Authentication;
 using Api.DTOs.Response.Common;
 using Api.Services.Authentication;
+using Api.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -11,10 +12,11 @@ namespace Api.Controllers;
 
 [ApiController]
 [Route("api/v1/auth")]
-public class AuthController(AuthService authService, EmailVerificationService emailVerificationService) : ControllerBase
+public class AuthController(AuthService authService, EmailVerificationService emailVerificationService, JwtSettings jwtSettings) : ControllerBase
 {
     private readonly AuthService _authService = authService;
     private readonly EmailVerificationService _emailVerificationService = emailVerificationService;
+    private readonly JwtSettings _jwtSettings = jwtSettings;
 
     [AllowAnonymous]
     [HttpPost("login")]
@@ -30,23 +32,35 @@ public class AuthController(AuthService authService, EmailVerificationService em
                 Message = result.Message
             });
 
+        SetRefreshTokenCookie(result.RefreshToken!);
+
         return Ok(new ApiResponse<object>
         {
             Success = result.Success,
             Message = result.Message,
             Data = new LoginResponse
             {
-                AccessToken = result.AccessToken!,
-                RefreshToken = result.RefreshToken!
+                AccessToken = result.AccessToken!
             }
         });
     }
 
     [AllowAnonymous]
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout(RefreshTokenRequest request)
+    public async Task<IActionResult> Logout()
     {
-        var result = await _authService.LogoutAsync(request);
+        var refreshToken = Request.Cookies["refreshToken"];
+
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return Unauthorized(new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Refresh token is missing."
+            });
+
+        var result = await _authService.LogoutAsync(
+            new RefreshTokenRequest { RefreshToken = refreshToken }
+        );
 
         if (!result.Success)
             return Unauthorized(new ApiResponse<object>
@@ -54,6 +68,8 @@ public class AuthController(AuthService authService, EmailVerificationService em
                 Success = result.Success,
                 Message = result.Message
             });
+
+        DeleteRefreshTokenCookie();
 
         return Ok(new ApiResponse<object>
         {
@@ -64,9 +80,20 @@ public class AuthController(AuthService authService, EmailVerificationService em
 
     [AllowAnonymous]
     [HttpPost("logout-all")]
-    public async Task<IActionResult> LogoutAll(RefreshTokenRequest request)
+    public async Task<IActionResult> LogoutAll()
     {
-        var result = await _authService.LogoutAllAsync(request);
+        var refreshToken = Request.Cookies["refreshToken"];
+
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return Unauthorized(new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Refresh token is missing."
+            });
+
+        var result = await _authService.LogoutAllAsync(
+            new RefreshTokenRequest { RefreshToken = refreshToken }
+        );
 
         if (!result.Success)
             return Unauthorized(new ApiResponse<object>
@@ -74,6 +101,8 @@ public class AuthController(AuthService authService, EmailVerificationService em
                 Success = result.Success,
                 Message = result.Message
             });
+
+        DeleteRefreshTokenCookie();
 
         return Ok(new ApiResponse<object>
         {
@@ -144,9 +173,22 @@ public class AuthController(AuthService authService, EmailVerificationService em
 
     [AllowAnonymous]
     [HttpPost("refresh-token")]
-    public async Task<IActionResult> RefreshToken(RefreshTokenRequest request)
+    public async Task<IActionResult> RefreshToken()
     {
-        var result = await _authService.RefreshTokenAsync(request);
+        var refreshToken = Request.Cookies["refreshToken"];
+
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return Unauthorized(new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Refresh token is missing."
+            });
+        }
+
+        var result = await _authService.RefreshTokenAsync(
+            new RefreshTokenRequest { RefreshToken = refreshToken }
+        );
 
         if (!result.Success)
             return BadRequest(new ApiResponse<object>
@@ -155,15 +197,41 @@ public class AuthController(AuthService authService, EmailVerificationService em
                 Message = result.Message
             });
 
+        SetRefreshTokenCookie(result.RefreshToken!);
+
         return Ok(new ApiResponse<object>
         {
             Success = result.Success,
             Message = result.Message,
             Data = new TokenResponse
             {
-                AccessToken = result.AccessToken!,
-                RefreshToken = result.RefreshToken!
+                AccessToken = result.AccessToken!
             }
         });
     }
+
+    #region HELPER
+    private void SetRefreshTokenCookie(string refreshToken)
+    {
+        Response.Cookies.Append("refreshToken", refreshToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Lax,
+            Path = "/api/v1/auth",
+            MaxAge = TimeSpan.FromDays(_jwtSettings.RefreshTokenExpiryDays)
+        });
+    }
+
+    private void DeleteRefreshTokenCookie()
+    {
+        Response.Cookies.Delete("refreshToken", new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Lax,
+            Path = "/api/v1/auth"
+        });
+    }
+    #endregion
 }
