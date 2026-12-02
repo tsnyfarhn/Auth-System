@@ -1,4 +1,9 @@
-import type { LoginRequest } from '../types/Request/AuthRequest';
+import type {
+  LoginRequest,
+  RegisterRequest,
+  ResendVerifyEmailRequest,
+  VerifyEmailRequest,
+} from '../types/Request/AuthRequest';
 import type {
   LoginResponse,
   TokenResponse,
@@ -19,12 +24,12 @@ export async function LoginAsync(
     body: JSON.stringify(request),
   });
 
+  const result = await response.json();
+
   if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(error?.message ?? 'Login Failed');
+    throw new Error(result.message ?? 'Login failed.');
   }
 
-  const result = await response.json();
   return result.data;
 }
 
@@ -34,11 +39,12 @@ export async function RefreshTokenAsync(): Promise<TokenResponse['data']> {
     credentials: 'include',
   });
 
+  const result = await response.json();
+
   if (!response.ok) {
-    throw new Error('Session expired');
+    throw new Error(result.message ?? 'Session expired.');
   }
 
-  const result = await response.json();
   return result.data;
 }
 
@@ -49,7 +55,7 @@ export async function LogoutAsync(): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new Error('Logout Failed');
+    throw new Error('Logout failed.');
   }
 }
 
@@ -60,6 +66,67 @@ export async function LogoutAllAsync(): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new Error('Logout All Failed');
+    throw new Error('Logout all failed.');
   }
+}
+
+export async function RegisterAsync(request: RegisterRequest): Promise<void> {
+  const response = await fetch(`${ENDPOINT}/register`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message ?? 'Register failed.');
+  }
+
+  return result;
+}
+
+export async function VerifyEmailAsync(
+  request: VerifyEmailRequest,
+): Promise<void> {
+  const response = await fetch(`${ENDPOINT}/verify-email`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message ?? 'Verify email failed.');
+  }
+
+  return result;
+}
+
+export async function ResendVerifyEmailAsync(
+  request: ResendVerifyEmailRequest,
+): Promise<void> {
+  const response = await fetch(`${ENDPOINT}/resend-verify`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message ?? 'Resend verify email failed.');
+  }
+
+  return result;
 }

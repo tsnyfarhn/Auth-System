@@ -109,7 +109,8 @@ export default function Login() {
                   {loading ? 'Loading...' : 'SIGN IN'}
                 </span>
               </button>
-              {error && <p style={{ color: 'red' }}>{error}</p>}
+
+              {error && <span className={styles.errorText}>{error}</span>}
             </div>
 
             <div className={styles.footerContainer}>
@@ -124,9 +125,9 @@ export default function Login() {
               <div className={styles.registerContainer}>
                 <a
                   href="/register"
-                  // onClick={() => {
-                  //   navigate('/register');
-                  // }}
+                  onClick={() => {
+                    navigate('/register');
+                  }}
                   className={styles.registerText}
                 >
                   Sign Up
