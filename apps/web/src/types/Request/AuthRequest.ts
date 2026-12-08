@@ -17,3 +17,13 @@ export interface VerifyEmailRequest {
 export interface ResendVerifyEmailRequest {
   email: string;
 }
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+  confirmNewPassword: string;
+}

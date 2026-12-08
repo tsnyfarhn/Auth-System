@@ -208,6 +208,10 @@
   translate: 0 -50%;
 }
 
+.showPasswordButton:hover {
+  cursor: pointer;
+}
+
 .emailInput:hover,
 .passwordInput:hover,
 .confirmationPasswordInput:hover {

@@ -5,6 +5,8 @@ import DashboardTesting from '../pages/DashboardTesting';
 import Register from '../pages/Register/Register';
 import VerifyEmail from '../pages/VerifyEmail/VerifyEmail';
 import RequireVerification from '../components/guards/RequireVerification';
+import ForgotPassword from '../pages/ForgotPassword/ForgotPassword';
+import ResetPassword from '../pages/ResetPassword/ResetPassword';
 
 const routes = createBrowserRouter([
   {
@@ -27,6 +29,14 @@ const routes = createBrowserRouter([
         element: <VerifyEmail />,
       },
     ],
+  },
+  {
+    element: <ForgotPassword />,
+    path: '/forgot-password',
+  },
+  {
+    element: <ResetPassword />,
+    path: '/reset-password',
   },
   {
     path: '/dashboard',

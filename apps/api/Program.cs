@@ -6,6 +6,7 @@ using Api.Services.Auditing;
 using Api.Services.Authentication;
 using Api.Services.Background;
 using Api.Services.Security;
+using Api.Services.Settings;
 using Api.Services.UserManagement;
 using Api.Settings;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -38,6 +39,15 @@ builder.Services.Configure<OtpSettings>(
 
 builder.Services.AddSingleton(sp =>
     sp.GetRequiredService<IOptions<OtpSettings>>().Value
+);
+
+// --- Reset Password Settings ---
+builder.Services.Configure<ResetPasswordSettings>(
+    builder.Configuration.GetSection("ResetPasswordSettings")
+);
+
+builder.Services.AddSingleton(sp =>
+    sp.GetRequiredService<IOptions<ResetPasswordSettings>>().Value
 );
 #endregion
 
@@ -111,6 +121,7 @@ builder.Services.AddScoped<EmailVerificationService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<OtpService>();
 builder.Services.AddHostedService<RefreshTokenCleanupService>();
+builder.Services.AddScoped<ResetPasswordTokenService>();
 
 // --- Limiters ---
 builder.Services.AddRateLimiter(options =>
@@ -124,6 +135,32 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }
+        )
+    );
+
+    options.AddPolicy("forgot-password", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }
+        )
+    );
+
+    options.AddPolicy("reset-password", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(5),
                 QueueLimit = 0,
                 AutoReplenishment = true
             }

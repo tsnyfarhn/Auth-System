@@ -4,19 +4,23 @@ using Api.DTOs.Request.Authentication;
 using Api.Models.Entities;
 using Api.Services.Auditing;
 using Api.Services.Security;
+using Api.Services.Settings;
 using Api.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Services.Authentication;
 
-public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettings jwtSettings, PasswordService passwordService, RefreshTokenService refreshTokenService, EmailVerificationService emailVerificationService, AuthLogService authLogService, IConfiguration config, IHttpContextAccessor httpContextAccessor, ILogger<AuthService> logger)
+public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettings jwtSettings, PasswordService passwordService, RefreshTokenService refreshTokenService, EmailService emailService, EmailVerificationService emailVerificationService, ResetPasswordTokenService resetPasswordTokenService, ResetPasswordSettings resetPasswordSettings, AuthLogService authLogService, IConfiguration config, IHttpContextAccessor httpContextAccessor, ILogger<AuthService> logger)
 {
     private readonly AuthDbContext _context = context;
     private readonly JwtService _jwtService = jwtService;
     private readonly JwtSettings _jwtSettings = jwtSettings;
     private readonly PasswordService _passwordService = passwordService;
     private readonly RefreshTokenService _refreshTokenService = refreshTokenService;
+    private readonly EmailService _emailService = emailService;
     private readonly EmailVerificationService _emailVerificationService = emailVerificationService;
+    private readonly ResetPasswordTokenService _resetPasswordTokenService = resetPasswordTokenService;
+    private readonly ResetPasswordSettings _resetPasswordSettings = resetPasswordSettings;
     private readonly AuthLogService _authLogService = authLogService;
     private readonly IConfiguration _config = config;
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
@@ -584,6 +588,206 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
             );
 
             return (true, "Token refreshed successfully.", accessToken, newRefreshToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    public async Task<(bool Success, string Message)> ForgotPasswordAsync(ForgotPasswordRequest request)
+    {
+        // --- Find and validate user ---
+        var normalizedEmail = request.Email.Trim().ToUpperInvariant();
+
+        var user = await _context.Users
+            .FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail);
+
+        if (user is null)
+            return (false, "User not found.");
+
+        if (!user.EmailConfirmed)
+            return (false, "Email has not been verified.");
+
+        if (!user.IsActive)
+            return (false, "User account is inactive.");
+
+        // --- Revoke previous active reset tokens ---
+        var previousTokens = await _context.ResetPasswordTokens
+            .Where(prt =>
+                prt.UserId == user.Id &&
+                prt.UsedAt == null &&
+                prt.RevokedAt == null)
+            .ToListAsync();
+
+        foreach (var previousToken in previousTokens)
+        {
+            previousToken.RevokedAt = DateTimeOffset.UtcNow;
+        }
+
+        // --- Generate reset token ---
+        var rawToken = _resetPasswordTokenService.GenerateToken();
+        var tokenHash = _resetPasswordTokenService.HashToken(rawToken);
+
+        var passwordResetToken = new ResetPasswordToken
+        {
+            UserId = user.Id,
+            Token = tokenHash,
+            ExpiresAt = _resetPasswordTokenService.GetExpiryDate()
+        };
+
+        _context.ResetPasswordTokens.Add(passwordResetToken);
+
+        await _context.SaveChangesAsync();
+
+        // --- Create reset link --
+        var resetUrl = _config["Frontend:ResetPasswordUrl"] ??
+            throw new InvalidOperationException("Password reset URL is missing.");
+
+        var resetLink = $"{resetUrl}?token={Uri.EscapeDataString(rawToken)}";
+
+        var htmlBody =
+            $"""
+                <h2>Verify Your Email Address</h2>
+
+                <p>Hello {user.Email},</p>
+
+                <p>We received a request to reset your password.</p>
+
+                <p>Click the link below to reset yout password:</p>
+
+                <a href="{resetLink}">Reset Password</a>
+
+                <p>This code will expire in {_resetPasswordSettings.TokenExpiryMinutes} minutes.</P>
+
+                <p>If you did not request a password, you can safely ignore this email.</p>
+            """;
+
+        // --- Send reset email ---
+        try
+        {
+            await _emailService.SendEmailAsync(
+                user.Email,
+                "Password Reset Request",
+                htmlBody
+            );
+        }
+        catch
+        {
+            // --- Revoke token if email failed ---
+            passwordResetToken.RevokedAt = DateTimeOffset.UtcNow;
+
+            await _context.SaveChangesAsync();
+            throw;
+        }
+
+        // --- Create auth log ---
+        await _authLogService.LogAsync(
+            user.Id,
+            "PASSWORD_RESET_REQUESTED",
+            "User",
+            user.Id,
+            new
+            {
+                Message = "Password reset email sent successfully."
+            }
+        );
+
+        return (true, "Password reset link has been sent.");
+    }
+
+    public async Task<(bool Success, string Message)> ResetPasswordAsync(ResetPasswordRequest request)
+    {
+        // --- Validate password ---
+        if (request.NewPassword != request.ConfirmNewPassword)
+            return (false, "Password confirmation does not match.");
+
+        // --- Find and validate reset token ---
+        var tokenHash = _resetPasswordTokenService.HashToken(request.Token);
+
+        var storedToken = await _context.ResetPasswordTokens
+            .AsNoTracking()
+            .FirstOrDefaultAsync(prt => prt.Token == tokenHash);
+
+        if (storedToken == null)
+            return (false, "Invalid password reset token.");
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        try
+        {
+            // --- Atomically validate and use password reset token --
+            var affectedRows = await _context.ResetPasswordTokens
+                .Where(prt =>
+                    prt.Id == storedToken.Id &&
+                    prt.UsedAt == null &&
+                    prt.RevokedAt == null &&
+                    prt.ExpiresAt > DateTimeOffset.UtcNow)
+                .ExecuteUpdateAsync(setters =>
+                    setters.SetProperty(prt => prt.UsedAt, DateTimeOffset.UtcNow));
+
+            if (affectedRows == 0)
+            {
+                await transaction.RollbackAsync();
+                return (false, "Invalid or expired password reset token.");
+            }
+
+            // --- Find User ---
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == storedToken.UserId);
+
+            if (user is null)
+            {
+                await transaction.RollbackAsync();
+                return (false, "User not found.");
+            }
+
+            if (!user.IsActive)
+            {
+                await transaction.RollbackAsync();
+                return (false, "User account is inactive.");
+            }
+
+            // --- Update password ---
+            user.Password = _passwordService.HashPassword(request.NewPassword);
+            user.UpdatedAt = DateTimeOffset.UtcNow;
+
+            // --- Revoke other unused passwrod reset tokens ---
+            await _context.ResetPasswordTokens
+                .Where(prt =>
+                    prt.UserId == user.Id &&
+                    prt.Id != storedToken.Id &&
+                    prt.UsedAt == null &&
+                    prt.RevokedAt == null)
+                .ExecuteUpdateAsync(setters =>
+                    setters.SetProperty(prt => prt.RevokedAt, DateTimeOffset.UtcNow));
+
+            // --- Revoke all active refresh tokens ---
+            await _context.RefreshTokens
+                .Where(rt =>
+                    rt.UserId == user.Id &&
+                    rt.RevokedAt == null &&
+                    rt.ExpiresAt > DateTimeOffset.UtcNow)
+                .ExecuteUpdateAsync(setters =>
+                    setters.SetProperty(rt => rt.RevokedAt, DateTimeOffset.UtcNow));
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            // --- Create auth log ---
+            await _authLogService.LogAsync(
+                user.Id,
+                "PASSWORD_RESET_SUCCESS",
+                "User",
+                user.Id,
+                new
+                {
+                    Message = "User successfully reset their password."
+                }
+            );
+
+            return (true, "Password reset successful.");
         }
         catch
         {

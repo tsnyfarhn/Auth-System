@@ -19,8 +19,8 @@ public class AuthController(AuthService authService, EmailVerificationService em
     private readonly JwtSettings _jwtSettings = jwtSettings;
 
     [AllowAnonymous]
-    [HttpPost("login")]
     [EnableRateLimiting("login")]
+    [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var result = await _authService.LoginAsync(request);
@@ -207,6 +207,48 @@ public class AuthController(AuthService authService, EmailVerificationService em
             {
                 AccessToken = result.AccessToken!
             }
+        });
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting("forgot-password")]
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request)
+    {
+        var result = await _authService.ForgotPasswordAsync(request);
+
+        if (!result.Success)
+            return BadRequest(new ApiResponse<object>
+            {
+                Success = result.Success,
+                Message = result.Message
+            });
+
+        return Ok(new ApiResponse<object>
+        {
+            Success = result.Success,
+            Message = result.Message
+        });
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting("reset-password")]
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
+    {
+        var result = await _authService.ResetPasswordAsync(request);
+
+        if (!result.Success)
+            return BadRequest(new ApiResponse<object>
+            {
+                Success = result.Success,
+                Message = result.Message
+            });
+
+        return Ok(new ApiResponse<object>
+        {
+            Success = result.Success,
+            Message = result.Message
         });
     }
 

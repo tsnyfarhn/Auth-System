@@ -150,6 +150,10 @@
   color: var(--primary-color);
 }
 
+.passwordInputContainer {
+  position: relative;
+}
+
 .emailInput,
 .passwordInput {
   width: 100%;
@@ -170,6 +174,20 @@
   transition-timing-function: ease-out;
 }
 
+.showPasswordButton {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+
+  color: var(--accent-color);
+
+  translate: 0 -50%;
+}
+
+.showPasswordButton:hover {
+  cursor: pointer;
+}
+
 .emailInput:hover,
 .passwordInput:hover {
   outline: 2px solid var(--accent-color);
@@ -181,6 +199,92 @@
   outline: 2px solid var(--accent-color);
 }
 
+.subFieldContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+
+  /* margin-top: 15px; */
+}
+
+.rememberContainer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rememberCheckbox {
+  appearance: none;
+  -webkit-appearance: none;
+
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--primary-color);
+
+  cursor: pointer;
+  position: relative;
+}
+
+.rememberCheckbox:hover {
+  outline: 2px solid var(--accent-color);
+  border-right: none;
+  border-bottom: none;
+}
+
+.rememberCheckbox:checked {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.rememberCheckbox:checked::after {
+  content: '';
+  position: absolute;
+
+  width: 4px;
+  height: 9px;
+
+  border-right: 2px solid var(--secondary-color);
+  border-bottom: 2px solid var(--secondary-color);
+
+  left: 5px;
+  top: 1px;
+
+  transform: rotate(45deg);
+}
+
+.rememberLabel {
+  font-size: 14px;
+  font-weight: 700;
+
+  color: var(--primary-color);
+
+  cursor: pointer;
+}
+
+.forgotPasswordText {
+  font-size: 14px;
+  font-weight: 700;
+
+  text-decoration: underline;
+  text-decoration-color: var(--accent-color);
+  text-decoration-thickness: 2px;
+
+  color: var(--accent-color);
+
+  transition: all;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+}
+
+.forgotPasswordText:hover {
+  cursor: pointer;
+}
+
 .signInButton {
   display: flex;
   align-items: center;
@@ -188,7 +292,7 @@
 
   width: 100%;
   height: 60px;
-  margin-top: 30px;
+  margin-top: 20px;
 
   border-width: 2px;
   border-radius: 12px;
@@ -257,6 +361,14 @@
 .registerText {
   font-size: 18px;
   font-weight: 700;
+
+  color: var(--primary-color);
+}
+
+.registerLink {
+  font-size: 18px;
+  font-weight: 700;
+
   color: var(--accent-color);
 
   transition: all;
@@ -264,6 +376,6 @@
   transition-timing-function: ease-out;
 }
 
-.registerText:hover {
+.registerLink:hover {
   cursor: pointer;
 }

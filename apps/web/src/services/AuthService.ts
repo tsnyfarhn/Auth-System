@@ -1,7 +1,9 @@
 import type {
+  ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
   ResendVerifyEmailRequest,
+  ResetPasswordRequest,
   VerifyEmailRequest,
 } from '../types/Request/AuthRequest';
 import type {
@@ -126,6 +128,46 @@ export async function ResendVerifyEmailAsync(
 
   if (!response.ok) {
     throw new Error(result.message ?? 'Resend verify email failed.');
+  }
+
+  return result;
+}
+
+export async function ForgotPasswordAsync(
+  request: ForgotPasswordRequest,
+): Promise<void> {
+  const response = await fetch(`${ENDPOINT}/forgot-password`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message ?? 'Forgot password failed.');
+  }
+
+  return result;
+}
+
+export async function ResetPasswordAsync(request: ResetPasswordRequest) {
+  const response = await fetch(`${ENDPOINT}/reset-password`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message ?? 'Reset password failed.');
   }
 
   return result;

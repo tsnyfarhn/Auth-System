@@ -1,14 +1,19 @@
 import { useState } from 'react';
-import { LoginAsync } from '../../services/AuthService';
-import styles from './Login.module.css';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
+import { LoginAsync } from '../../services/AuthService';
+import styles from './Login.module.css';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // const [isChecked, setIsChecked] = useState(false);
   const { setAccessToken } = useAuth();
   const navigate = useNavigate();
 
@@ -87,17 +92,51 @@ export default function Login() {
                   Password
                 </label>
 
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-                  className={styles.passwordInput}
-                />
+                <div className={styles.passwordInputContainer}>
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+                    className={styles.passwordInput}
+                  />
+
+                  <button
+                    onClick={() => setShowPassword(!showPassword)}
+                    className={styles.showPasswordButton}
+                  >
+                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className={styles.subFieldContainer}>
+                <div className={styles.rememberContainer}>
+                  <input
+                    id="remember"
+                    type="checkbox"
+                    // onChange={(e) => setIsChecked(e.target.checked)}
+                    className={styles.rememberCheckbox}
+                  />
+
+                  <label htmlFor="remember" className={styles.rememberLabel}>
+                    Remember Me
+                  </label>
+                </div>
+
+                <a
+                  href="/forgot-password"
+                  onClick={() => {
+                    navigate('/forgot-password');
+                  }}
+                  className={styles.forgotPasswordText}
+                >
+                  Forgot Password?
+                </a>
               </div>
 
               <button
@@ -123,15 +162,18 @@ export default function Login() {
               </div>
 
               <div className={styles.registerContainer}>
-                <a
-                  href="/register"
-                  onClick={() => {
-                    navigate('/register');
-                  }}
-                  className={styles.registerText}
-                >
-                  Sign Up
-                </a>
+                <p className={styles.registerText}>
+                  Don't have an account?{' '}
+                  <a
+                    href="/register"
+                    onClick={() => {
+                      navigate('/register');
+                    }}
+                    className={styles.registerLink}
+                  >
+                    Sign Up
+                  </a>
+                </p>
               </div>
             </div>
           </div>

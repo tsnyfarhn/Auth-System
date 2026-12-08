@@ -182,7 +182,6 @@ export default function Register() {
                     id="confrimationPassword"
                     name="confirmationPassword"
                     type={showConfirmPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
                     placeholder="your password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
