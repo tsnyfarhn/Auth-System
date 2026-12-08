@@ -12,6 +12,9 @@ dist-ssr/
 .next/
 coverage/
 
+# Local HTTPS certificates
+certs/
+
 # Logs
 logs/
 *.log
