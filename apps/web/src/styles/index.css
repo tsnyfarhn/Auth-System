@@ -13,6 +13,14 @@
   --shadow-neobru-md: 0px 6px var(--border-color);
   --shadow-neobru-s: 0px 4px var(--border-color);
   --shadow-neobru-xs: 0px 2px var(--border-color);
+
+  --toast-success-color: #28b463;
+  --toast-warning-color: #f2b705;
+  --toast-error-color: #d7391e;
+  --toast-info-color: #2b7de9;
+
+  --animate-toastIn: toastIn;
+  --animate-toastOut: toastOut;
 }
 
 :root {
@@ -24,4 +32,8 @@
 
 html {
   scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--third-color);
 }

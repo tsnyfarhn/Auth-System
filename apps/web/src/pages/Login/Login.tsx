@@ -1,37 +1,18 @@
-import { useState } from 'react';
-import { useAuth } from '../../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
-import { LoginAsync } from '../../services/AuthService';
+import { Link } from 'react-router-dom';
+import { CircleAlert, Eye, EyeOff } from 'lucide-react';
+import { useLoginForm } from '../../hooks/useLogin';
 import styles from './Login.module.css';
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  // const [isChecked, setIsChecked] = useState(false);
-  const { setAccessToken } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogin = async () => {
-    setError('');
-    setLoading(true);
-
-    try {
-      const data = await LoginAsync({ email, password });
-
-      setAccessToken(data.accessToken);
-      navigate('/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Terjadi kesalahan');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {
+    inputs,
+    errors,
+    loading,
+    showPassword,
+    handleLogin,
+    handleInputChange,
+    handleShowPassword,
+  } = useLoginForm();
 
   return (
     <div className={styles.loginWrapper}>
@@ -81,10 +62,18 @@ export default function Login() {
                   type="email"
                   autoComplete="email"
                   placeholder="example@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={styles.emailInput}
+                  value={inputs.email}
+                  onChange={handleInputChange}
+                  className={`${styles.emailInput} ${errors.email ? styles.emailInputError : ''}`}
                 />
+
+                {errors.email && (
+                  <div className={styles.errorContainer}>
+                    <CircleAlert className={styles.errorIcon} />
+
+                    <span className={styles.errorText}>{errors.email}</span>
+                  </div>
+                )}
               </div>
 
               <div className={styles.passwordContainer}>
@@ -99,57 +88,67 @@ export default function Login() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     placeholder="your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    value={inputs.password}
+                    onChange={handleInputChange}
                     onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-                    className={styles.passwordInput}
+                    className={`${styles.passwordInput} ${errors.password ? styles.passwordInputError : ''}`}
                   />
 
                   <button
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={handleShowPassword}
                     className={styles.showPasswordButton}
                   >
-                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    {showPassword ? (
+                      <Eye className={styles.showPasswordIcon} />
+                    ) : (
+                      <EyeOff className={styles.showPasswordIcon} />
+                    )}
                   </button>
                 </div>
+
+                {errors.password && (
+                  <div className={styles.errorContainer}>
+                    <CircleAlert className={styles.errorIcon} />
+
+                    <span className={styles.errorText}>{errors.password}</span>
+                  </div>
+                )}
               </div>
 
-              <div className={styles.subFieldContainer}>
-                <div className={styles.rememberContainer}>
-                  <input
-                    id="remember"
-                    type="checkbox"
-                    // onChange={(e) => setIsChecked(e.target.checked)}
-                    className={styles.rememberCheckbox}
-                  />
+              <div className={styles.actionContainer}>
+                <div className={styles.helpContainer}>
+                  <div className={styles.rememberContainer}>
+                    <input
+                      id="remember"
+                      type="checkbox"
+                      // onChange={(e) => setIsChecked(e.target.checked)}
+                      className={styles.rememberCheckbox}
+                    />
 
-                  <label htmlFor="remember" className={styles.rememberLabel}>
-                    Remember Me
-                  </label>
+                    <label htmlFor="remember" className={styles.rememberLabel}>
+                      Remember Me
+                    </label>
+                  </div>
+
+                  <Link
+                    to="/forgot-password"
+                    className={styles.forgotPasswordText}
+                  >
+                    Forgot Password?
+                  </Link>
                 </div>
 
-                <a
-                  href="/forgot-password"
-                  onClick={() => {
-                    navigate('/forgot-password');
-                  }}
-                  className={styles.forgotPasswordText}
+                <button
+                  type="submit"
+                  onClick={handleLogin}
+                  disabled={loading}
+                  className={styles.signInButton}
                 >
-                  Forgot Password?
-                </a>
+                  <span className={styles.signInText}>
+                    {loading ? 'Loading...' : 'SIGN IN'}
+                  </span>
+                </button>
               </div>
-
-              <button
-                onClick={handleLogin}
-                disabled={loading}
-                className={styles.signInButton}
-              >
-                <span className={styles.signInText}>
-                  {loading ? 'Loading...' : 'SIGN IN'}
-                </span>
-              </button>
-
-              {error && <span className={styles.errorText}>{error}</span>}
             </div>
 
             <div className={styles.footerContainer}>
@@ -164,15 +163,9 @@ export default function Login() {
               <div className={styles.registerContainer}>
                 <p className={styles.registerText}>
                   Don't have an account?{' '}
-                  <a
-                    href="/register"
-                    onClick={() => {
-                      navigate('/register');
-                    }}
-                    className={styles.registerLink}
-                  >
+                  <Link to="/register" className={styles.registerLink}>
                     Sign Up
-                  </a>
+                  </Link>
                 </p>
               </div>
             </div>

@@ -16,7 +16,7 @@ const ENDPOINT = `${API_URL}/auth`;
 
 export async function LoginAsync(
   request: LoginRequest,
-): Promise<LoginResponse['data']> {
+): Promise<LoginResponse> {
   const response = await fetch(`${ENDPOINT}/login`, {
     method: 'POST',
     credentials: 'include',
@@ -32,7 +32,7 @@ export async function LoginAsync(
     throw new Error(result.message ?? 'Login failed.');
   }
 
-  return result.data;
+  return result;
 }
 
 export async function RefreshTokenAsync(): Promise<TokenResponse['data']> {
