@@ -6,6 +6,7 @@ import type {
   ResetPasswordRequest,
   VerifyEmailRequest,
 } from '../types/Request/AuthRequest';
+import type { ApiResponse } from '../types/Response/ApiResponse';
 import type {
   LoginResponse,
   TokenResponse,
@@ -72,7 +73,9 @@ export async function LogoutAllAsync(): Promise<void> {
   }
 }
 
-export async function RegisterAsync(request: RegisterRequest): Promise<void> {
+export async function RegisterAsync(
+  request: RegisterRequest,
+): Promise<ApiResponse> {
   const response = await fetch(`${ENDPOINT}/register`, {
     method: 'POST',
     credentials: 'include',
@@ -93,7 +96,7 @@ export async function RegisterAsync(request: RegisterRequest): Promise<void> {
 
 export async function VerifyEmailAsync(
   request: VerifyEmailRequest,
-): Promise<void> {
+): Promise<ApiResponse> {
   const response = await fetch(`${ENDPOINT}/verify-email`, {
     method: 'POST',
     credentials: 'include',
@@ -114,7 +117,7 @@ export async function VerifyEmailAsync(
 
 export async function ResendVerifyEmailAsync(
   request: ResendVerifyEmailRequest,
-): Promise<void> {
+): Promise<ApiResponse> {
   const response = await fetch(`${ENDPOINT}/resend-verify`, {
     method: 'POST',
     credentials: 'include',

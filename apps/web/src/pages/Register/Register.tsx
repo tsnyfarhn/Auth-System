@@ -1,92 +1,94 @@
-import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
-import { RegisterAsync } from '../../services/AuthService';
+import { Link } from 'react-router-dom';
+import { CircleAlert } from 'lucide-react';
 import styles from './Register.module.css';
+import { useRegister } from '../../hooks/useRegister';
 
 export default function Register() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const { inputs, errors, loading, handleRegister, handleInputChange } =
+    useRegister();
 
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  // const [email, setEmail] = useState('');
+  // const [password, setPassword] = useState('');
+  // const [confirmPassword, setConfirmPassword] = useState('');
+  // const [showPassword, setShowPassword] = useState(false);
+  // const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const navigate = useNavigate();
+  // const [error, setError] = useState('');
+  // const [loading, setLoading] = useState(false);
 
-  const handleRegister = async () => {
-    const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9\s]).+$/;
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // const navigate = useNavigate();
 
-    setError('');
+  // const handleRegister = async () => {
+  //   const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9\s]).+$/;
+  //   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!email.trim()) {
-      setError('Email is required.');
-      return;
-    }
+  //   setError('');
 
-    if (!emailRegex.test(email)) {
-      setError('Please enter a valid email address.');
-      return;
-    }
+  //   if (!email.trim()) {
+  //     setError('Email is required.');
+  //     return;
+  //   }
 
-    if (email.length > 255) {
-      setError('Email must not exceed 255 characters.');
-      return;
-    }
+  //   if (!emailRegex.test(email)) {
+  //     setError('Please enter a valid email address.');
+  //     return;
+  //   }
 
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
-      return;
-    }
+  //   if (email.length > 255) {
+  //     setError('Email must not exceed 255 characters.');
+  //     return;
+  //   }
 
-    if (password.length > 255) {
-      setError('Password must not exceed 255 characters.');
-      return;
-    }
+  //   if (password.length < 8) {
+  //     setError('Password must be at least 8 characters.');
+  //     return;
+  //   }
 
-    if (!passwordRegex.test(password)) {
-      setError(
-        'Password must contain at least one uppercase letter, number, and symbol.',
-      );
-      return;
-    }
+  //   if (password.length > 255) {
+  //     setError('Password must not exceed 255 characters.');
+  //     return;
+  //   }
 
-    if (!confirmPassword) {
-      setError('Confirm password is required.');
-      return;
-    }
+  //   if (!passwordRegex.test(password)) {
+  //     setError(
+  //       'Password must contain at least one uppercase letter, number, and symbol.',
+  //     );
+  //     return;
+  //   }
 
-    if (password !== confirmPassword) {
-      setError('Password does not match.');
-      return;
-    }
+  //   if (!confirmPassword) {
+  //     setError('Confirm password is required.');
+  //     return;
+  //   }
 
-    setLoading(true);
+  //   if (password !== confirmPassword) {
+  //     setError('Password does not match.');
+  //     return;
+  //   }
 
-    try {
-      await RegisterAsync({
-        email: email.trim(),
-        password,
-        confirmPassword,
-      });
+  //   setLoading(true);
 
-      sessionStorage.setItem(
-        'pendingVerification',
-        JSON.stringify({
-          email: email.trim(),
-        }),
-      );
+  //   try {
+  //     await RegisterAsync({
+  //       email: email.trim(),
+  //       password,
+  //       confirmPassword,
+  //     });
 
-      navigate('/verify-email');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  //     sessionStorage.setItem(
+  //       'pendingVerification',
+  //       JSON.stringify({
+  //         email: email.trim(),
+  //       }),
+  //     );
+
+  //     navigate('/verify-email');
+  //   } catch (err) {
+  //     setError(err instanceof Error ? err.message : 'Registration failed.');
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   return (
     <div className={styles.registerWrapper}>
@@ -137,10 +139,18 @@ export default function Register() {
                   type="email"
                   autoComplete="email"
                   placeholder="example@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={styles.emailInput}
+                  value={inputs.email}
+                  onChange={handleInputChange}
+                  className={`${styles.emailInput} ${errors.email ? styles.emailInputError : ''}`}
                 />
+
+                {errors.email && (
+                  <div className={styles.errorContainer}>
+                    <CircleAlert className={styles.errorIcon} />
+
+                    <span className={styles.errorText}>{errors.email}</span>
+                  </div>
+                )}
               </div>
 
               <div className={styles.passwordContainer}>
@@ -148,58 +158,53 @@ export default function Register() {
                   Password
                 </label>
 
-                <div className={styles.passwordInputContainer}>
-                  <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    placeholder="your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className={styles.passwordInput}
-                  />
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="your password"
+                  value={inputs.password}
+                  onChange={handleInputChange}
+                  className={`${styles.passwordInput} ${errors.password ? styles.passwordInputError : ''}`}
+                />
 
-                  <button
-                    onClick={() => setShowPassword(!showPassword)}
-                    className={styles.showPasswordButton}
-                  >
-                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                  </button>
-                </div>
+                {errors.password && (
+                  <div className={styles.errorContainer}>
+                    <CircleAlert className={styles.errorIcon} />
+
+                    <span className={styles.errorText}>{errors.password}</span>
+                  </div>
+                )}
               </div>
 
-              <div className={styles.confirmationPasswordContainer}>
+              <div className={styles.confirmPasswordContainer}>
                 <label
-                  htmlFor="confirmationPassword"
-                  className={styles.confirmationPasswordLabel}
+                  htmlFor="confirmPassword"
+                  className={styles.confirmPasswordLabel}
                 >
                   Confirmation Password
                 </label>
 
-                <div className={styles.confirmationPasswordInputContainer}>
-                  <input
-                    id="confrimationPassword"
-                    name="confirmationPassword"
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="your password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleRegister()}
-                    className={styles.confirmationPasswordInput}
-                  />
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  placeholder="your password"
+                  value={inputs.confirmPassword}
+                  onChange={handleInputChange}
+                  onKeyDown={(e) => e.key === 'Enter' && handleRegister()}
+                  className={`${styles.confirmPasswordInput} ${errors.confirmPassword ? styles.confirmPasswordInputErorr : ''}`}
+                />
 
-                  <button
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className={styles.showPasswordButton}
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff size={20} />
-                    ) : (
-                      <Eye size={20} />
-                    )}
-                  </button>
-                </div>
+                {errors.confirmPassword && (
+                  <div className={styles.errorContainer}>
+                    <CircleAlert className={styles.errorIcon} />
+
+                    <span className={styles.errorText}>
+                      {errors.confirmPassword}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <button
@@ -211,8 +216,6 @@ export default function Register() {
                   {loading ? 'Loading...' : 'REGISTER'}
                 </span>
               </button>
-
-              {error && <span className={styles.errorText}>{error}</span>}
             </div>
 
             <div className={styles.footerContainer}>
@@ -225,15 +228,12 @@ export default function Register() {
               </div>
 
               <div className={styles.loginContainer}>
-                <a
-                  href="/login"
-                  onClick={() => {
-                    navigate('/login');
-                  }}
-                  className={styles.loginText}
-                >
-                  Sign In
-                </a>
+                <p className={styles.loginText}>
+                  Already have an account?{' '}
+                  <Link to="/login" className={styles.loginLink}>
+                    Sign In
+                  </Link>
+                </p>
               </div>
             </div>
           </div>

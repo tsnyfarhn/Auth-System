@@ -4,7 +4,7 @@ import { useAuth } from './useAuth';
 import { useNavigate } from 'react-router-dom';
 import { LoginAsync } from '../services/AuthService';
 
-export function useLoginForm() {
+export function useLogin() {
   const [errors, setErrors] = useState({ email: '', password: '' });
   const [inputs, setInputs] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
@@ -47,9 +47,7 @@ export function useLoginForm() {
   };
 
   const handleLogin = async () => {
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setLoading(true);
 

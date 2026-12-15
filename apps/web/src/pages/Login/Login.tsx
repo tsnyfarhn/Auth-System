@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CircleAlert, Eye, EyeOff } from 'lucide-react';
-import { useLoginForm } from '../../hooks/useLogin';
+import { useLogin } from '../../hooks/useLogin';
 import styles from './Login.module.css';
 
 export default function Login() {
@@ -12,7 +12,7 @@ export default function Login() {
     handleLogin,
     handleInputChange,
     handleShowPassword,
-  } = useLoginForm();
+  } = useLogin();
 
   return (
     <div className={styles.loginWrapper}>
