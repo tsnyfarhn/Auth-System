@@ -1,179 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { CircleAlert } from 'lucide-react';
+import { useVerify } from '../../hooks/useVerify';
 import styles from './VerifyEmail.module.css';
-import {
-  ResendVerifyEmailAsync,
-  VerifyEmailAsync,
-} from '../../services/AuthService';
 
 export default function VerifyEmail() {
-  const OTP_LENGTH = 6;
-  const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(''));
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const isOtpComplete = otp.every((digit) => digit !== '');
-
-  const RESEND_COOLDOWN = 60;
-
-  const [countdown, setCountdown] = useState(0);
-  const [resending, setResending] = useState(false);
-
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-
-    const timer = setTimeout(() => {
-      setCountdown((prev) => prev - 1);
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [countdown]);
-
-  const formatCountdown = (seconds: number) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-
-    return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-  };
-
-  const handleChange = (value: string, index: number) => {
-    const digit = value.replace(/\D/g, '').slice(-1);
-
-    const newOtp = [...otp];
-    newOtp[index] = digit;
-
-    setOtp(newOtp);
-
-    if (digit && index < OTP_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyDown = (
-    e: React.KeyboardEvent<HTMLInputElement>,
-    index: number,
-  ) => {
-    if (e.key === 'Backspace') {
-      e.preventDefault();
-
-      const newOtp = [...otp];
-
-      if (otp[index]) {
-        newOtp[index] = '';
-        setOtp(newOtp);
-      } else if (index > 0) {
-        inputRefs.current[index - 1]?.focus();
-
-        newOtp[index - 1] = '';
-        setOtp(newOtp);
-      }
-
-      return;
-    }
-
-    if (e.key === 'ArrowLeft' && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-
-    if (e.key === 'ArrowRight' && index < OTP_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-
-    const pastedData = e.clipboardData
-      .getData('text')
-      .replace(/\D/g, '')
-      .slice(0, OTP_LENGTH);
-
-    if (!pastedData) return;
-
-    const newOtp = [...otp];
-
-    pastedData.split('').forEach((digit, index) => {
-      newOtp[index] = digit;
-    });
-
-    setOtp(newOtp);
-
-    const nextIndex = Math.min(pastedData.length, OTP_LENGTH - 1);
-
-    inputRefs.current[nextIndex]?.focus();
-  };
-
-  const handleVerify = async () => {
-    const otpCode = otp.join('');
-    const pendingVerification = sessionStorage.getItem('pendingVerification');
-
-    if (!isOtpComplete) {
-      setError('Please enter the complete OTP code.');
-      return;
-    }
-
-    if (!pendingVerification) {
-      setError('Verification session not found. Please register again.');
-      return;
-    }
-
-    const { email } = JSON.parse(pendingVerification);
-
-    setError('');
-    setLoading(true);
-
-    try {
-      await VerifyEmailAsync({
-        email: email,
-        otp: otpCode,
-      });
-
-      sessionStorage.removeItem('pendingVerification');
-
-      navigate('/login', { replace: true });
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Email verification failed.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleResendCode = async () => {
-    if (countdown > 0 || resending) return;
-
-    const pendingVerification = sessionStorage.getItem('pendingVerification');
-
-    if (!pendingVerification) {
-      setError('Verification session not found. Please register again.');
-      return;
-    }
-
-    const { email } = JSON.parse(pendingVerification);
-
-    setError('');
-    setResending(true);
-
-    try {
-      await ResendVerifyEmailAsync({ email: email });
-
-      setCountdown(RESEND_COOLDOWN);
-
-      setOtp(Array(OTP_LENGTH).fill(''));
-
-      inputRefs.current[0]?.focus();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Resend verification code failed.',
-      );
-    } finally {
-      setResending(false);
-    }
-  };
+  const {
+    otp,
+    inputRefs,
+    countdown,
+    resending,
+    loading,
+    error,
+    formatCountdown,
+    handleInputChange,
+    handleInputKey,
+    handlePaste,
+    handleVerify,
+    handleResendCode,
+  } = useVerify();
 
   return (
     <div className={styles.verifyEmailWrapper}>
@@ -208,23 +51,31 @@ export default function VerifyEmail() {
                     ref={(el) => {
                       inputRefs.current[index] = el;
                     }}
-                    id="verify"
+                    id={String(index)}
                     name="verify"
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={1}
                     value={digit}
-                    onChange={(e) => handleChange(e.target.value, index)}
-                    onKeyDown={(e) => handleKeyDown(e, index)}
+                    onChange={handleInputChange}
+                    onKeyDown={handleInputKey}
                     onPaste={handlePaste}
                     className={styles.verifyInput}
                   />
                 ))}
               </div>
 
+              {error && (
+                <div className={styles.errorContainer}>
+                  <CircleAlert className={styles.errorIcon} />
+
+                  <span className={styles.errorText}>{error}</span>
+                </div>
+              )}
+
               <button
-                disabled={!isOtpComplete || loading}
+                disabled={loading}
                 onClick={handleVerify}
                 className={styles.verifyButton}
               >
@@ -232,8 +83,6 @@ export default function VerifyEmail() {
                   {loading ? 'Verifying...' : 'VERIFY EMAIL'}
                 </span>
               </button>
-
-              {error && <span className={styles.errorText}>{error}</span>}
             </div>
 
             <div className={styles.footerContainer}>
@@ -251,13 +100,16 @@ export default function VerifyEmail() {
                     Resend code in {formatCountdown(countdown)}
                   </span>
                 ) : (
-                  <button
-                    disabled={resending}
-                    onClick={handleResendCode}
-                    className={styles.resendText}
-                  >
-                    {resending ? 'Sending...' : 'Resend Code'}
-                  </button>
+                  <p className={styles.resendText}>
+                    Didn't recieve it?{' '}
+                    <button
+                      disabled={resending}
+                      onClick={handleResendCode}
+                      className={styles.resendButton}
+                    >
+                      {resending ? 'Sending...' : 'Resend Code'}
+                    </button>
+                  </p>
                 )}
               </div>
             </div>

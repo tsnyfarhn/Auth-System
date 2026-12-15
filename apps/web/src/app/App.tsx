@@ -7,6 +7,7 @@ import VerifyEmail from '../pages/VerifyEmail/VerifyEmail';
 import RequireVerification from '../components/guards/RequireVerification';
 import ForgotPassword from '../pages/ForgotPassword/ForgotPassword';
 import ResetPassword from '../pages/ResetPassword/ResetPassword';
+import Toast from '../components/ui/Toast/Toast';
 
 const routes = createBrowserRouter([
   {
@@ -48,6 +49,7 @@ export default function App() {
   return (
     <div className={styles.appWrapper}>
       {/* Header */}
+      <Toast />
 
       <main className={styles.mainContainer}>
         <RouterProvider router={routes} />

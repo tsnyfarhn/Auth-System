@@ -132,7 +132,6 @@
   justify-content: center;
 
   gap: 1rem;
-  margin-bottom: 2rem;
 }
 
 .verifyInput {
@@ -172,7 +171,7 @@
 
   width: 48%;
   height: 60px;
-  margin-top: 30px;
+  margin-top: 4rem;
 
   border-width: 2px;
   border-radius: 12px;
@@ -198,10 +197,30 @@
   color: var(--secondary-color);
 }
 
+.errorContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+  margin-top: 0.5rem;
+}
+
 .errorText {
-  color: red;
-  text-align: center;
-  padding-top: 0.5rem;
+  font-size: 14px;
+
+  color: var(--toast-error-color);
+}
+
+.errorIcon {
+  align-self: flex-start;
+  flex-shrink: 0;
+
+  height: 18px;
+  width: 18px;
+  margin-top: 1px;
+
+  color: var(--toast-error-color);
 }
 
 .footerContainer {
@@ -246,7 +265,14 @@
   color: var(--secondary-color);
 }
 
-.resendText,
+.resendText {
+  font-size: 18px;
+  font-weight: 700;
+
+  color: var(--primary-color);
+}
+
+.resendButton,
 .countdownText {
   font-size: 18px;
   font-weight: 700;
@@ -257,6 +283,6 @@
   transition-timing-function: ease-out;
 }
 
-.resendText:hover {
+.resendButton:hover {
   cursor: pointer;
 }

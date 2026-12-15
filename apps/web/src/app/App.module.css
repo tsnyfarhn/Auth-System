@@ -1,8 +1,6 @@
 .appWrapper {
   display: flex;
   min-height: 100dvh;
-
-  background-color: var(--third-color);
 }
 
 .mainContainer {
