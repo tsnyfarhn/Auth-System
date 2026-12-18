@@ -1,98 +1,21 @@
-import { useEffect, useState } from 'react';
 import styles from './ForgotPassword.module.css';
-import { useNavigate } from 'react-router-dom';
-import { ForgotPasswordAsync } from '../../services/AuthService';
+import { Link } from 'react-router-dom';
+import { useForgotPassword } from '../../hooks/useForgotPassword';
+import { CircleAlert } from 'lucide-react';
 
 export default function ForgotPassword() {
-  const [email, setEmail] = useState('');
-
-  const RESEND_COOLDOWN = 60;
-
-  const [countdown, setCountdown] = useState(0);
-  const [resending, setResending] = useState(false);
-
-  const [error, setError] = useState('');
-  const [sending, setSending] = useState(false);
-
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-
-    const timer = setTimeout(() => {
-      setCountdown((prev) => prev - 1);
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [countdown]);
-
-  const formatCountdown = (seconds: number) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-
-    return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-  };
-
-  const handleResendEmail = async () => {
-    if (countdown > 0 || resending) return;
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    setError('');
-
-    if (!email.trim()) {
-      setError('Email is required.');
-      return;
-    }
-
-    if (!emailRegex.test(email)) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-
-    setError('');
-    setResending(true);
-
-    try {
-      await ForgotPasswordAsync({
-        email: email,
-      });
-
-      setCountdown(RESEND_COOLDOWN);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error');
-    } finally {
-      setResending(false);
-    }
-  };
-
-  const handleForgotPassword = async () => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    setError('');
-
-    if (!email.trim()) {
-      setError('Email is required.');
-      return;
-    }
-
-    if (!emailRegex.test(email)) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-
-    setSending(true);
-
-    try {
-      await ForgotPasswordAsync({
-        email: email,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error');
-    } finally {
-      setSending(false);
-    }
-  };
+  const {
+    inputs,
+    countdown,
+    errors,
+    loading,
+    resending,
+    formatCountdown,
+    handleInputChange,
+    handleInputKey,
+    handleResendEmail,
+    handleForgotPassword,
+  } = useForgotPassword();
 
   return (
     <div className={styles.forgotPasswordWrapper}>
@@ -114,8 +37,8 @@ export default function ForgotPassword() {
 
             <p className={styles.subTitleText}>
               Enter your{' '}
-              <span className={styles.subTitleTextBold}>email address</span> for
-              change your password
+              <span className={styles.subTitleTextBold}> email address</span>{' '}
+              for change your password
             </p>
           </div>
 
@@ -132,10 +55,19 @@ export default function ForgotPassword() {
                   type="email"
                   autoComplete="email"
                   placeholder="example@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={styles.emailInput}
+                  value={inputs.email}
+                  onChange={handleInputChange}
+                  onKeyDown={handleInputKey}
+                  className={`${styles.emailInput} ${errors.email ? styles.emailInputError : ''}`}
                 />
+
+                {errors.email && (
+                  <div className={styles.errorContainer}>
+                    <CircleAlert className={styles.errorIcon} />
+
+                    <span className={styles.errorText}>{errors.email}</span>
+                  </div>
+                )}
               </div>
 
               <div className={styles.resendContainer}>
@@ -158,16 +90,14 @@ export default function ForgotPassword() {
               </div>
 
               <button
-                disabled={sending}
+                disabled={loading}
                 onClick={handleForgotPassword}
                 className={styles.forgotButton}
               >
                 <span className={styles.forgotText}>
-                  {sending ? 'Sending...' : 'SEND'}
+                  {loading ? 'Sending...' : 'SEND'}
                 </span>
               </button>
-
-              {error && <span className={styles.errorText}>{error}</span>}
             </div>
 
             <div className={styles.footerContainer}>
@@ -180,15 +110,12 @@ export default function ForgotPassword() {
               </div>
 
               <div className={styles.loginContainer}>
-                <a
-                  href="/login"
-                  onClick={() => {
-                    navigate('/login');
-                  }}
-                  className={styles.loginText}
-                >
-                  Back to Sign In
-                </a>
+                <p className={styles.loginText}>
+                  Already remember your password?{' '}
+                  <Link to="/login" className={styles.loginLink}>
+                    Sign In
+                  </Link>
+                </p>
               </div>
             </div>
           </div>

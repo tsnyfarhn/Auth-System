@@ -138,7 +138,7 @@ export async function ResendVerifyEmailAsync(
 
 export async function ForgotPasswordAsync(
   request: ForgotPasswordRequest,
-): Promise<void> {
+): Promise<ApiResponse> {
   const response = await fetch(`${ENDPOINT}/forgot-password`, {
     method: 'POST',
     credentials: 'include',

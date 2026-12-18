@@ -7,89 +7,6 @@ export default function Register() {
   const { inputs, errors, loading, handleRegister, handleInputChange } =
     useRegister();
 
-  // const [email, setEmail] = useState('');
-  // const [password, setPassword] = useState('');
-  // const [confirmPassword, setConfirmPassword] = useState('');
-  // const [showPassword, setShowPassword] = useState(false);
-  // const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  // const [error, setError] = useState('');
-  // const [loading, setLoading] = useState(false);
-
-  // const navigate = useNavigate();
-
-  // const handleRegister = async () => {
-  //   const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9\s]).+$/;
-  //   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-  //   setError('');
-
-  //   if (!email.trim()) {
-  //     setError('Email is required.');
-  //     return;
-  //   }
-
-  //   if (!emailRegex.test(email)) {
-  //     setError('Please enter a valid email address.');
-  //     return;
-  //   }
-
-  //   if (email.length > 255) {
-  //     setError('Email must not exceed 255 characters.');
-  //     return;
-  //   }
-
-  //   if (password.length < 8) {
-  //     setError('Password must be at least 8 characters.');
-  //     return;
-  //   }
-
-  //   if (password.length > 255) {
-  //     setError('Password must not exceed 255 characters.');
-  //     return;
-  //   }
-
-  //   if (!passwordRegex.test(password)) {
-  //     setError(
-  //       'Password must contain at least one uppercase letter, number, and symbol.',
-  //     );
-  //     return;
-  //   }
-
-  //   if (!confirmPassword) {
-  //     setError('Confirm password is required.');
-  //     return;
-  //   }
-
-  //   if (password !== confirmPassword) {
-  //     setError('Password does not match.');
-  //     return;
-  //   }
-
-  //   setLoading(true);
-
-  //   try {
-  //     await RegisterAsync({
-  //       email: email.trim(),
-  //       password,
-  //       confirmPassword,
-  //     });
-
-  //     sessionStorage.setItem(
-  //       'pendingVerification',
-  //       JSON.stringify({
-  //         email: email.trim(),
-  //       }),
-  //     );
-
-  //     navigate('/verify-email');
-  //   } catch (err) {
-  //     setError(err instanceof Error ? err.message : 'Registration failed.');
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
-
   return (
     <div className={styles.registerWrapper}>
       <div className={styles.headerContainer}>
@@ -193,7 +110,7 @@ export default function Register() {
                   value={inputs.confirmPassword}
                   onChange={handleInputChange}
                   onKeyDown={(e) => e.key === 'Enter' && handleRegister()}
-                  className={`${styles.confirmPasswordInput} ${errors.confirmPassword ? styles.confirmPasswordInputErorr : ''}`}
+                  className={`${styles.confirmPasswordInput} ${errors.confirmPassword ? styles.confirmPasswordInputError : ''}`}
                 />
 
                 {errors.confirmPassword && (
