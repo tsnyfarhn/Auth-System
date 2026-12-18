@@ -1,80 +1,17 @@
-import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
-import { ResetPasswordAsync } from '../../services/AuthService';
+import { Link } from 'react-router-dom';
+import { CircleAlert } from 'lucide-react';
 import styles from './ResetPassword.module.css';
+import { useResetPassword } from '../../hooks/useResetPassword';
 
 export default function ResetPassword() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-
-  const token = searchParams.get('token');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
-
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const handleResetPassword = async () => {
-    const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9\s]).+$/;
-
-    if (!token) {
-      setError('Invalid or missing reset password token.');
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters.');
-      return;
-    }
-
-    if (newPassword.length > 255) {
-      setError('Password must not exceed 255 characters.');
-      return;
-    }
-
-    if (!passwordRegex.test(newPassword)) {
-      setError(
-        'Password must contain at least one uppercase letter, number, and symbol.',
-      );
-      return;
-    }
-
-    if (!confirmNewPassword) {
-      setError('Confirm password is required.');
-      return;
-    }
-
-    if (newPassword !== confirmNewPassword) {
-      setError('Password does not match.');
-      return;
-    }
-
-    setError('');
-    setSuccess('');
-    setLoading(true);
-
-    try {
-      const result = await ResetPasswordAsync({
-        token,
-        newPassword,
-        confirmNewPassword,
-      });
-
-      setSuccess(result.message);
-
-      setTimeout(() => {
-        navigate('/login', { replace: true });
-      }, 2000);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed reset password.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {
+    inputs,
+    errors,
+    loading,
+    handleInputChange,
+    handleInputKey,
+    handleResetPassword,
+  } = useResetPassword();
 
   return (
     <div className={styles.resetPasswordWrapper}>
@@ -111,62 +48,62 @@ export default function ResetPassword() {
                   New Password
                 </label>
 
-                <div className={styles.newPasswordInputContainer}>
-                  <input
-                    id="newPassword"
-                    name="newPassword"
-                    type={showNewPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    placeholder="your password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className={styles.newPasswordInput}
-                  />
+                {/* <div className={styles.newPasswordInputContainer}> */}
+                <input
+                  id="newPassword"
+                  name="newPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="your password"
+                  value={inputs.newPassword}
+                  onChange={handleInputChange}
+                  // className={styles.newPasswordInput}
+                  className={`${styles.newPasswordInput} ${errors.newPassword ? styles.newPasswordInputError : ''}`}
+                />
+                {/* </div> */}
 
-                  <button
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    className={styles.showNewPasswordButton}
-                  >
-                    {showNewPassword ? <Eye size={20} /> : <EyeOff size={20} />}
-                  </button>
-                </div>
+                {errors.newPassword && (
+                  <div className={styles.errorContainer}>
+                    <CircleAlert className={styles.errorIcon} />
+
+                    <span className={styles.errorText}>
+                      {errors.newPassword}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className={styles.confirmNewPasswordContainer}>
                 <label
-                  htmlFor="confirmPassword"
+                  htmlFor="confirmNewPassword"
                   className={styles.confirmNewPasswordLabel}
                 >
                   Confirm New Password
                 </label>
 
-                <div className={styles.confirmNewPasswordInputContainer}>
-                  <input
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    type={showConfirmNewPassword ? 'text' : 'password'}
-                    placeholder="your password"
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    onKeyDown={(e) =>
-                      e.key === 'Enter' && handleResetPassword()
-                    }
-                    className={styles.confirmNewPasswordInput}
-                  />
+                {/* <div className={styles.confirmNewPasswordInputContainer}> */}
+                <input
+                  id="confirmNewPassword"
+                  name="confirmNewPassword"
+                  type="password"
+                  placeholder="your password"
+                  value={inputs.confirmNewPassword}
+                  onChange={handleInputChange}
+                  onKeyDown={handleInputKey}
+                  // className={styles.confirmNewPasswordInput}
+                  className={`${styles.confirmNewPasswordInput} ${errors.confirmNewPassword ? styles.confirmNewPasswordInputError : ''}`}
+                />
+                {/* </div> */}
 
-                  <button
-                    onClick={() =>
-                      setShowConfirmNewPassword(!showConfirmNewPassword)
-                    }
-                    className={styles.showConfirmNewPasswordButton}
-                  >
-                    {showConfirmNewPassword ? (
-                      <Eye size={20} />
-                    ) : (
-                      <EyeOff size={20} />
-                    )}
-                  </button>
-                </div>
+                {errors.confirmNewPassword && (
+                  <div className={styles.errorContainer}>
+                    <CircleAlert className={styles.errorIcon} />
+
+                    <span className={styles.errorText}>
+                      {errors.confirmNewPassword}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <button
@@ -178,9 +115,6 @@ export default function ResetPassword() {
                   {loading ? 'Loading...' : 'RESET'}
                 </span>
               </button>
-
-              {error && <span className={styles.errorText}>{error}</span>}
-              {success && <span className={styles.successText}>{success}</span>}
             </div>
 
             <div className={styles.footerContainer}>
@@ -193,15 +127,12 @@ export default function ResetPassword() {
               </div>
 
               <div className={styles.loginContainer}>
-                <a
-                  href="/login"
-                  onClick={() => {
-                    navigate('/login');
-                  }}
-                  className={styles.loginText}
-                >
-                  Back to Sign In
-                </a>
+                <p className={styles.loginText}>
+                  Already remember your password?{' '}
+                  <Link to="/login" className={styles.loginLink}>
+                    Sign In
+                  </Link>
+                </p>
               </div>
             </div>
           </div>

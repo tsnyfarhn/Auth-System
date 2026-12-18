@@ -9,6 +9,7 @@ public class EmailVerifyToken : BaseEntity
 
     public string Token { get; set; } = string.Empty;
     public int FailedAttempts { get; set; }
+    public bool IsResend { get; set; } = false;
 
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? UsedAt { get; set; }

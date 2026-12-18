@@ -13,6 +13,7 @@ export function useVerify() {
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const [countdown, setCountdown] = useState(0);
   const [resending, setResending] = useState(false);
+  const [hasResent, setHasResent] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -178,7 +179,7 @@ export function useVerify() {
   };
 
   const handleResendCode = async () => {
-    if (countdown > 0 || resending) return;
+    if (resending || (hasResent && countdown > 0)) return;
 
     const { isValid, pendingVerification } = validatePendingVerify();
 
@@ -192,6 +193,7 @@ export function useVerify() {
       const result = await ResendVerifyEmailAsync({ email: email });
 
       showToast(result.message, 'success');
+      setHasResent(true);
       setCountdown(RESEND_COOLDOWN);
       setOtp(Array(OTP_LENGTH).fill(''));
 

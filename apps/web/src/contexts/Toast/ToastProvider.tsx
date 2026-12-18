@@ -10,7 +10,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
     setToasts([{ id, message, type, isShow: true }]);
 
-    setTimeout(() => closeToast(id), 2000);
+    setTimeout(() => closeToast(id), 3000);
   }
 
   function closeToast(id: number) {
@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       ),
     );
 
-    setTimeout(() => removeToast(id), 200);
+    setTimeout(() => removeToast(id), 300);
   }
 
   function removeToast(id: number) {

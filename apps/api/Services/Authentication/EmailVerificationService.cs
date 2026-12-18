@@ -18,7 +18,7 @@ public class EmailVerificationService(AuthDbContext context, IConfiguration conf
     private readonly OtpSettings _otpSettings = otpSettings;
     private readonly AuthLogService _authLogService = authLogService;
 
-    public async Task<(bool Success, string Message)> SendOtpEmailAsync(User user, bool checkResendCooldown = false)
+    public async Task<(bool Success, string Message)> SendOtpEmailAsync(User user, bool checkResendCooldown = false, bool isResend = false)
     {
         // --- Generate OTP code and hashing ---
         var otp = _otpService.GenerateOtp();
@@ -32,6 +32,7 @@ public class EmailVerificationService(AuthDbContext context, IConfiguration conf
             Token = otpHash,
             ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(_otpSettings.ExpiryMinutes),
             FailedAttempts = 0,
+            IsResend = isResend,
             CreatedAt = DateTimeOffset.UtcNow
         };
 
@@ -94,6 +95,12 @@ public class EmailVerificationService(AuthDbContext context, IConfiguration conf
             throw;
         }
 
+        // --- Create reset link --
+        var verifyUrl = _config["Frontend:VerifyEmailUrl"] ??
+            throw new InvalidOperationException("Verify email URL is missing.");
+
+        var verifyLink = $"{verifyUrl}";
+
         // --- Create template email ---
         var htmlBody =
             $"""
@@ -107,6 +114,10 @@ public class EmailVerificationService(AuthDbContext context, IConfiguration conf
                 </p>
 
                 <h1>{otp}</h1>
+
+                <p>Click the link below to verify your email:</p>
+
+                <a href="{verifyLink}">Verify Email</a>
 
                 <p>This code will expire in {_otpSettings.ExpiryMinutes} minutes.</P>
 
@@ -317,7 +328,7 @@ public class EmailVerificationService(AuthDbContext context, IConfiguration conf
             return (false, "This user is inactive.");
 
         // --- Send email OTP ---
-        var result = await SendOtpEmailAsync(user, checkResendCooldown: true);
+        var result = await SendOtpEmailAsync(user, checkResendCooldown: true, isResend: true);
 
         if (!result.Success)
             return result;
@@ -342,7 +353,10 @@ public class EmailVerificationService(AuthDbContext context, IConfiguration conf
     {
         // --- Get last email OTP and validating ---
         var lastOtp = await _context.EmailVerifyTokens
-            .Where(eot => eot.UserId == userId)
+            .Where(
+                eot => eot.UserId == userId &&
+                eot.IsResend &&
+                eot.RevokedAt == null)
             .OrderByDescending(eot => eot.CreatedAt)
             .FirstOrDefaultAsync();
 
