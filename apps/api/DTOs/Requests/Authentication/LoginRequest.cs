@@ -13,4 +13,6 @@ public class LoginRequest
     [MinLength(8)]
     [MaxLength(255)]
     public string Password { get; set; } = string.Empty;
+
+    public bool RememberMe { get; set; }
 }

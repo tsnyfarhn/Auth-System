@@ -8,6 +8,7 @@ public class RefreshToken : BaseEntity
     public User User { get; set; } = null!;
 
     public string Token { get; set; } = string.Empty;
+    public bool RememberMe { get; set; }
 
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }

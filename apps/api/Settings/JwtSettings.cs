@@ -8,4 +8,5 @@ public class JwtSettings
 
     public int AccessTokenExpiryMinutes { get; set; }
     public int RefreshTokenExpiryDays { get; set; }
+    public int RefreshTokenRememberMeExpiryDays { get; set; }
 }

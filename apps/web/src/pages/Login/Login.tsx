@@ -9,9 +9,10 @@ export default function Login() {
     errors,
     loading,
     showPassword,
-    handleLogin,
     handleInputChange,
     handleShowPassword,
+    handleRememberMe,
+    handleLogin,
   } = useLogin();
 
   return (
@@ -121,7 +122,8 @@ export default function Login() {
                     <input
                       id="remember"
                       type="checkbox"
-                      // onChange={(e) => setIsChecked(e.target.checked)}
+                      checked={inputs.rememberMe}
+                      onChange={handleRememberMe}
                       className={styles.rememberCheckbox}
                     />
 

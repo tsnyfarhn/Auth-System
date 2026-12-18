@@ -185,13 +185,15 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
 
         var refreshToken = _refreshTokenService.GenerateToken();
         var refreshTokenHash = _refreshTokenService.HashToken(refreshToken);
+        var refreshTokenLifetime = request.RememberMe ? _jwtSettings.RefreshTokenRememberMeExpiryDays : _jwtSettings.RefreshTokenExpiryDays;
 
         // --- Save refresh token ---
         var refreshTokenEntity = new RefreshToken
         {
             UserId = user.Id,
             Token = refreshTokenHash,
-            ExpiresAt = DateTimeOffset.UtcNow.AddDays(_jwtSettings.RefreshTokenExpiryDays),
+            RememberMe = request.RememberMe,
+            ExpiresAt = DateTimeOffset.UtcNow.AddDays(refreshTokenLifetime),
             CreatedAt = DateTimeOffset.UtcNow,
             CreatedByIp = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString()
         };
@@ -458,7 +460,7 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
         return (true, "Registration successful. Please check your email to verify your account.");
     }
 
-    public async Task<(bool Success, string Message, string? AccessToken, string? RefreshToken)> RefreshTokenAsync(RefreshTokenRequest request)
+    public async Task<(bool Success, string Message, string? AccessToken, string? RefreshToken, bool rememberMe)> RefreshTokenAsync(RefreshTokenRequest request)
     {
         var tokenHash = _refreshTokenService.HashToken(request.RefreshToken);
 
@@ -474,7 +476,7 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
                 .FirstOrDefaultAsync();
 
             if (tokenOwner is null)
-                return (false, "Invalid refresh token.", null, null);
+                return (false, "Invalid refresh token.", null, null, false);
 
             // --- Lock and validate user ---
             var user = await _context.Users
@@ -487,7 +489,7 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
                 .FirstOrDefaultAsync();
 
             if (user is null)
-                return (false, "User not found.", null, null);
+                return (false, "User not found.", null, null, false);
 
             // --- Lock refresh token transaction and validate ---
             var storedToken = await _context.RefreshTokens
@@ -500,7 +502,7 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
                 .FirstOrDefaultAsync();
 
             if (storedToken is null)
-                return (false, "Invalid refresh token.", null, null);
+                return (false, "Invalid refresh token.", null, null, false);
 
             if (storedToken.RevokedAt is not null)
             {
@@ -533,20 +535,20 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
                         }
                     );
 
-                    return (false, "Refresh token reuse detected. All sessions have been revoked.", null, null);
+                    return (false, "Refresh token reuse detected. All sessions have been revoked.", null, null, false);
                 }
 
-                return (false, "Refresh token has been revoked.", null, null);
+                return (false, "Refresh token has been revoked.", null, null, false);
             }
 
             if (storedToken.ExpiresAt <= DateTimeOffset.UtcNow)
-                return (false, "Refresh token has expired.", null, null);
+                return (false, "Refresh token has expired.", null, null, false);
 
             if (!user.EmailConfirmed)
-                return (false, "Email has not been verified.", null, null);
+                return (false, "Email has not been verified.", null, null, false);
 
             if (!user.IsActive)
-                return (false, "User account is inactive.", null, null);
+                return (false, "User account is inactive.", null, null, false);
 
             // --- Revoke old refresh token ---
             storedToken.RevokedAt = DateTimeOffset.UtcNow;
@@ -557,12 +559,16 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
             var newRefreshToken = _refreshTokenService.GenerateToken();
             var newRefreshTokenHash = _refreshTokenService.HashToken(newRefreshToken);
 
+            // --- Determine refresh token lifetime ---
+            var refreshTokenLifetime = storedToken.RememberMe ? _jwtSettings.RefreshTokenRememberMeExpiryDays : _jwtSettings.RefreshTokenExpiryDays;
+
             var newRefreshTokenEntity = new RefreshToken
             {
                 Id = Guid.NewGuid(),
                 UserId = user.Id,
                 Token = newRefreshTokenHash,
-                ExpiresAt = DateTimeOffset.UtcNow.AddDays(_jwtSettings.RefreshTokenExpiryDays),
+                RememberMe = storedToken.RememberMe,
+                ExpiresAt = DateTimeOffset.UtcNow.AddDays(refreshTokenLifetime),
                 CreatedAt = DateTimeOffset.UtcNow,
                 CreatedByIp = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString()
             };
@@ -587,7 +593,7 @@ public class AuthService(AuthDbContext context, JwtService jwtService, JwtSettin
                 }
             );
 
-            return (true, "Token refreshed successfully.", accessToken, newRefreshToken);
+            return (true, "Token refreshed successfully.", accessToken, newRefreshToken, storedToken.RememberMe);
         }
         catch
         {

@@ -32,7 +32,7 @@ public class AuthController(AuthService authService, EmailVerificationService em
                 Message = result.Message
             });
 
-        SetRefreshTokenCookie(result.RefreshToken!);
+        SetRefreshTokenCookie(result.RefreshToken!, request.RememberMe);
 
         return Ok(new ApiResponse<object>
         {
@@ -197,7 +197,7 @@ public class AuthController(AuthService authService, EmailVerificationService em
                 Message = result.Message
             });
 
-        SetRefreshTokenCookie(result.RefreshToken!);
+        SetRefreshTokenCookie(result.RefreshToken!, result.rememberMe);
 
         return Ok(new ApiResponse<object>
         {
@@ -253,16 +253,26 @@ public class AuthController(AuthService authService, EmailVerificationService em
     }
 
     #region HELPER
-    private void SetRefreshTokenCookie(string refreshToken)
+    private void SetRefreshTokenCookie(string refreshToken, bool rememberMe)
     {
-        Response.Cookies.Append("refreshToken", refreshToken, new CookieOptions
+        var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Lax,
-            Path = "/api/v1/auth",
-            MaxAge = TimeSpan.FromDays(_jwtSettings.RefreshTokenExpiryDays)
-        });
+            Path = "/api/v1/auth"
+        };
+
+        if (rememberMe)
+        {
+            cookieOptions.MaxAge = TimeSpan.FromDays(_jwtSettings.RefreshTokenRememberMeExpiryDays);
+        }
+        else
+        {
+            cookieOptions.MaxAge = TimeSpan.FromDays(_jwtSettings.RefreshTokenExpiryDays);
+        }
+
+        Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
     }
 
     private void DeleteRefreshTokenCookie()
