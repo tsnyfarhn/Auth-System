@@ -6,13 +6,42 @@ import { LoginAsync } from '../services/AuthService';
 
 export function useLogin() {
   const [errors, setErrors] = useState({ email: '', password: '' });
-  const [inputs, setInputs] = useState({ email: '', password: '' });
+  const [inputs, setInputs] = useState({
+    email: '',
+    password: '',
+    rememberMe: false,
+  });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const { showToast } = useToast();
   const { setAccessToken } = useAuth();
   const navigate = useNavigate();
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target;
+    const field = id as keyof typeof errors;
+
+    setInputs((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
+
+    if (errors[field]) {
+      setErrors((prev) => ({
+        ...prev,
+        [field]: '',
+      }));
+    }
+  };
+
+  const handleShowPassword = () => {
+    setShowPassword(!showPassword);
+  };
+
+  const handleRememberMe = (e: ChangeEvent<HTMLInputElement>) => {
+    setInputs((prev) => ({ ...prev, rememberMe: e.target.checked }));
+  };
 
   const validateForm = () => {
     const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9\s]).+$/;
@@ -56,7 +85,7 @@ export function useLogin() {
 
       showToast(result.message, 'success');
       setAccessToken(result.data.accessToken);
-      setInputs({ email: '', password: '' });
+      setInputs({ email: '', password: '', rememberMe: false });
 
       navigate('/dashboard');
     } catch (err) {
@@ -69,34 +98,14 @@ export function useLogin() {
     }
   };
 
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { id, value } = e.target;
-    const field = id as keyof typeof errors;
-
-    setInputs((prev) => ({
-      ...prev,
-      [id]: value,
-    }));
-
-    if (errors[field]) {
-      setErrors((prev) => ({
-        ...prev,
-        [field]: '',
-      }));
-    }
-  };
-
-  const handleShowPassword = () => {
-    setShowPassword(!showPassword);
-  };
-
   return {
     inputs,
     errors,
     loading,
     showPassword,
-    handleLogin,
     handleInputChange,
     handleShowPassword,
+    handleRememberMe,
+    handleLogin,
   };
 }
